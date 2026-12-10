@@ -1,0 +1,770 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spotify Most Streamed Songs</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f2;color:#13251d;font:16px/1.55 system-ui,sans-serif}
+main{max-width:1060px;margin:auto;padding:36px 24px 64px}header{background:#123b2c;color:white;border-radius:18px;padding:28px}
+h1{font-size:clamp(2rem,5vw,3rem);line-height:1.1;margin:.2em 0} h2{margin-top:2em} h3{margin-bottom:.4em}
+a{color:#08663e} header a{color:#d0ffe2} .table{overflow:auto}table{border-collapse:collapse;width:100%;background:white;font-size:.89rem;text-align:left}
+th,td{padding:8px 10px;border-bottom:1px solid #dbe5dd}th{background:#e2eee6;text-align:left}
+.bar{display:grid;grid-template-columns:156px 1fr 55px;gap:10px;align-items:center;margin:7px 0}
+.bar div{background:#dbe5dd;border-radius:5px}.bar i{display:block;background:#18804d;border-radius:5px;height:14px}
+@media print{body{background:white}main{padding:0}table{font-size:9pt}section{break-inside:auto}tr{break-inside:avoid}}
+</style><main>
+<header><p>Python + SQLite analysis handout</p><h1>Spotify Most Streamed Songs</h1>
+<p>Spotify playlist presence had the strongest relationship with cumulative Spotify streams.
+Blinding Lights led with 3.70B streams.</p>
+<p><a href="spotify-analysis.zip" download>Download the complete project and results</a></p></header>
+<section><h2>1. Dataset and method</h2>
+<p>953 source rows, 949 track and artist combinations, and 948 valid stream totals.
+The valid tracks total 487.59B streams with a median of 289M.
+The top ten account for 5.94% of the total.</p>
+<p>Python parses numeric counts and dates, expands artist credits, builds group bands, and computes rank correlations.
+SQLite deduplicates trimmed title and artist credits, retaining the row with the highest valid stream count and using source order for ties.
+SQLite ranks tracks, groups, and artists. Invalid stream counts and missing platform counts are preserved as missing.
+The cleaned dataset has 50 missing Shazam counts and 94 missing keys.</p>
+<p><a href="https://github.com/qin584715-ai/Spotify-Analysis/commit/f8bc46d30926e85eaeb329f98d6e5e7d8299b0a8">Source CSV revision</a></p></section>
+<section><h2>2. Platform presence and streams</h2>
+<p>Spearman rank correlation between each platform count and Spotify streams.</p>
+<div class="bar"><span>Spotify playlists</span><div><i style="width:83.4%"></i></div><strong>0.834</strong></div><div class="bar"><span>Deezer playlists</span><div><i style="width:74.0%"></i></div><strong>0.740</strong></div><div class="bar"><span>Apple playlists</span><div><i style="width:67.1%"></i></div><strong>0.671</strong></div><div class="bar"><span>Apple charts</span><div><i style="width:33.8%"></i></div><strong>0.338</strong></div><div class="bar"><span>Spotify charts</span><div><i style="width:25.7%"></i></div><strong>0.257</strong></div><div class="bar"><span>Deezer charts</span><div><i style="width:22.7%"></i></div><strong>0.227</strong></div><div class="bar"><span>Shazam charts</span><div><i style="width:19.8%"></i></div><strong>0.198</strong></div><div class="table"><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Presence</th>
+      <th>Songs</th>
+      <th>Overall ρ</th>
+      <th>Within-year ρ</th>
+      <th>Partial rank correlation</th>
+      <th>High median</th>
+      <th>Low median</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Spotify playlists</td>
+      <td>948</td>
+      <td>0.834</td>
+      <td>0.695</td>
+      <td>0.433</td>
+      <td>1,163M</td>
+      <td>123M</td>
+    </tr>
+    <tr>
+      <td>Deezer playlists</td>
+      <td>948</td>
+      <td>0.740</td>
+      <td>0.633</td>
+      <td>0.009</td>
+      <td>1,114M</td>
+      <td>126M</td>
+    </tr>
+    <tr>
+      <td>Apple playlists</td>
+      <td>948</td>
+      <td>0.671</td>
+      <td>0.593</td>
+      <td>0.031</td>
+      <td>965M</td>
+      <td>138M</td>
+    </tr>
+    <tr>
+      <td>Apple charts</td>
+      <td>948</td>
+      <td>0.338</td>
+      <td>0.446</td>
+      <td>0.128</td>
+      <td>551M</td>
+      <td>182M</td>
+    </tr>
+    <tr>
+      <td>Spotify charts</td>
+      <td>948</td>
+      <td>0.257</td>
+      <td>0.467</td>
+      <td>0.284</td>
+      <td>512M</td>
+      <td>213M</td>
+    </tr>
+    <tr>
+      <td>Deezer charts</td>
+      <td>948</td>
+      <td>0.227</td>
+      <td>0.445</td>
+      <td>0.034</td>
+      <td>436M</td>
+      <td>237M</td>
+    </tr>
+    <tr>
+      <td>Shazam charts</td>
+      <td>898</td>
+      <td>0.198</td>
+      <td>0.376</td>
+      <td>-0.049</td>
+      <td>303M</td>
+      <td>191M</td>
+    </tr>
+  </tbody>
+</table></div>
+<p>High and low presence use the inclusive upper and lower quartile cutoffs, so tied zero counts can make the low group larger.
+Within-year correlation uses centered percentile ranks within each release year.
+Partial rank correlation controls for release-year rank and the six other platform measures among complete cases.
+The largest correlation change when retaining repeats is 0.0036.</p>
+<p>Spotify and Deezer playlist counts had a correlation of 0.848.
+In 2022, Spotify chart correlation was 0.658, slightly above the corresponding playlist correlation of 0.632.</p>
+<h3>Strongest measure per song</h3>
+<p>The group is determined by the highest platform percentile among songs with all seven measures. Tied leaders are excluded.</p>
+<div class="table"><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Highest percentile</th>
+      <th>Songs</th>
+      <th>Median streams</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Deezer playlists</td>
+      <td>85</td>
+      <td>655M</td>
+    </tr>
+    <tr>
+      <td>Apple playlists</td>
+      <td>139</td>
+      <td>437M</td>
+    </tr>
+    <tr>
+      <td>Spotify playlists</td>
+      <td>130</td>
+      <td>359M</td>
+    </tr>
+    <tr>
+      <td>Spotify charts</td>
+      <td>111</td>
+      <td>279M</td>
+    </tr>
+    <tr>
+      <td>Deezer charts</td>
+      <td>144</td>
+      <td>272M</td>
+    </tr>
+    <tr>
+      <td>Apple charts</td>
+      <td>145</td>
+      <td>210M</td>
+    </tr>
+    <tr>
+      <td>Shazam charts</td>
+      <td>140</td>
+      <td>174M</td>
+    </tr>
+  </tbody>
+</table></div></section>
+<section><h2>3. Release dates, collaboration, and sound</h2>
+<p>Release year and stream rank had a correlation of -0.684.
+The more recent cohorts have lower per-song medians, with less elapsed time to accrue streams and different sample composition.</p>
+<div class="table"><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Release cohort</th>
+      <th>Songs</th>
+      <th>Median streams</th>
+      <th>Total</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Through 2009</td>
+      <td>68</td>
+      <td>755M</td>
+      <td>60.56B</td>
+    </tr>
+    <tr>
+      <td>2010–2015</td>
+      <td>64</td>
+      <td>1,104M</td>
+      <td>73.57B</td>
+    </tr>
+    <tr>
+      <td>2016–2020</td>
+      <td>124</td>
+      <td>880M</td>
+      <td>139.31B</td>
+    </tr>
+    <tr>
+      <td>2021</td>
+      <td>118</td>
+      <td>505M</td>
+      <td>73.68B</td>
+    </tr>
+    <tr>
+      <td>2022</td>
+      <td>399</td>
+      <td>222M</td>
+      <td>114.67B</td>
+    </tr>
+    <tr>
+      <td>2023</td>
+      <td>175</td>
+      <td>108M</td>
+      <td>25.81B</td>
+    </tr>
+  </tbody>
+</table></div>
+<h3>Artist count and musical mode</h3><div class="table"><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Group</th>
+      <th>Value</th>
+      <th>Songs</th>
+      <th>Median streams</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>artist_count</td>
+      <td>7</td>
+      <td>2</td>
+      <td>339M</td>
+    </tr>
+    <tr>
+      <td>artist_count</td>
+      <td>1</td>
+      <td>582</td>
+      <td>334M</td>
+    </tr>
+    <tr>
+      <td>artist_count</td>
+      <td>2</td>
+      <td>254</td>
+      <td>249M</td>
+    </tr>
+    <tr>
+      <td>artist_count</td>
+      <td>3</td>
+      <td>85</td>
+      <td>231M</td>
+    </tr>
+    <tr>
+      <td>artist_count</td>
+      <td>8</td>
+      <td>2</td>
+      <td>173M</td>
+    </tr>
+    <tr>
+      <td>artist_count</td>
+      <td>4</td>
+      <td>15</td>
+      <td>159M</td>
+    </tr>
+    <tr>
+      <td>artist_count</td>
+      <td>5</td>
+      <td>5</td>
+      <td>134M</td>
+    </tr>
+    <tr>
+      <td>artist_count</td>
+      <td>6</td>
+      <td>3</td>
+      <td>121M</td>
+    </tr>
+    <tr>
+      <td>mode</td>
+      <td>Major</td>
+      <td>547</td>
+      <td>302M</td>
+    </tr>
+    <tr>
+      <td>mode</td>
+      <td>Minor</td>
+      <td>401</td>
+      <td>273M</td>
+    </tr>
+  </tbody>
+</table></div>
+<h3>Audio features</h3>
+<p>Individual audio features were weakly associated with streams. Energy and acousticness were more strongly associated with each other (-0.476).</p>
+<div class="table"><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Feature</th>
+      <th>All songs median</th>
+      <th>Top 20 median</th>
+      <th>Stream ρ</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>bpm</td>
+      <td>120.5</td>
+      <td>107.0</td>
+      <td>0.003</td>
+    </tr>
+    <tr>
+      <td>danceability</td>
+      <td>69.0</td>
+      <td>64.5</td>
+      <td>-0.082</td>
+    </tr>
+    <tr>
+      <td>valence</td>
+      <td>51.0</td>
+      <td>51.0</td>
+      <td>-0.040</td>
+    </tr>
+    <tr>
+      <td>energy</td>
+      <td>66.0</td>
+      <td>59.0</td>
+      <td>-0.032</td>
+    </tr>
+    <tr>
+      <td>acousticness</td>
+      <td>18.0</td>
+      <td>25.0</td>
+      <td>-0.061</td>
+    </tr>
+    <tr>
+      <td>instrumentalness</td>
+      <td>0.0</td>
+      <td>0.0</td>
+      <td>-0.004</td>
+    </tr>
+    <tr>
+      <td>liveness</td>
+      <td>12.0</td>
+      <td>10.5</td>
+      <td>-0.062</td>
+    </tr>
+    <tr>
+      <td>speechiness</td>
+      <td>6.0</td>
+      <td>5.0</td>
+      <td>-0.110</td>
+    </tr>
+  </tbody>
+</table></div></section>
+<section><h2>4. Which artists dominate?</h2>
+<p>Split credit divides each track’s streams equally among the listed artists. Full credit gives the whole track total to each listed artist.
+Artist rows below are sorted by split-credit streams.</p><div class="table"><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Artist</th>
+      <th>Songs</th>
+      <th>Split credit</th>
+      <th>Full credit</th>
+      <th>Top 20</th>
+      <th>Top 100</th>
+      <th>Best rank</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>The Weeknd</td>
+      <td>36</td>
+      <td>18.75B</td>
+      <td>23.80B</td>
+      <td>2</td>
+      <td>6</td>
+      <td>1</td>
+    </tr>
+    <tr>
+      <td>Bad Bunny</td>
+      <td>40</td>
+      <td>16.59B</td>
+      <td>23.81B</td>
+      <td>0</td>
+      <td>4</td>
+      <td>47</td>
+    </tr>
+    <tr>
+      <td>Ed Sheeran</td>
+      <td>14</td>
+      <td>14.61B</td>
+      <td>15.32B</td>
+      <td>2</td>
+      <td>6</td>
+      <td>2</td>
+    </tr>
+    <tr>
+      <td>Taylor Swift</td>
+      <td>38</td>
+      <td>14.34B</td>
+      <td>14.63B</td>
+      <td>0</td>
+      <td>1</td>
+      <td>91</td>
+    </tr>
+    <tr>
+      <td>Harry Styles</td>
+      <td>17</td>
+      <td>11.61B</td>
+      <td>11.61B</td>
+      <td>2</td>
+      <td>3</td>
+      <td>13</td>
+    </tr>
+    <tr>
+      <td>Eminem</td>
+      <td>9</td>
+      <td>8.19B</td>
+      <td>10.19B</td>
+      <td>0</td>
+      <td>4</td>
+      <td>40</td>
+    </tr>
+    <tr>
+      <td>Olivia Rodrigo</td>
+      <td>7</td>
+      <td>7.44B</td>
+      <td>7.44B</td>
+      <td>0</td>
+      <td>2</td>
+      <td>37</td>
+    </tr>
+    <tr>
+      <td>Bruno Mars</td>
+      <td>6</td>
+      <td>6.35B</td>
+      <td>7.35B</td>
+      <td>0</td>
+      <td>3</td>
+      <td>57</td>
+    </tr>
+    <tr>
+      <td>Dua Lipa</td>
+      <td>9</td>
+      <td>6.30B</td>
+      <td>9.98B</td>
+      <td>1</td>
+      <td>4</td>
+      <td>18</td>
+    </tr>
+    <tr>
+      <td>Doja Cat</td>
+      <td>10</td>
+      <td>6.21B</td>
+      <td>7.71B</td>
+      <td>0</td>
+      <td>2</td>
+      <td>68</td>
+    </tr>
+  </tbody>
+</table></div></section>
+<section><h2>5. Prominent songs and metric leaders</h2>
+<p>“Blinding Lights” paired 171 BPM and 80% energy with the highest Apple playlist count. “Shape of You” combined 83% danceability and 6,808 Deezer playlist appearances. “Someone You Loved” reached third with 75% acousticness and 41% energy.</p>
+<div class="table"><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Rank</th>
+      <th>Song</th>
+      <th>Artist</th>
+      <th>Release</th>
+      <th>Streams</th>
+      <th>BPM</th>
+      <th>Energy %</th>
+      <th>Acousticness %</th>
+      <th>Danceability %</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1</td>
+      <td>Blinding Lights</td>
+      <td>The Weeknd</td>
+      <td>2019-11-29</td>
+      <td>3.70B</td>
+      <td>171</td>
+      <td>80</td>
+      <td>0</td>
+      <td>50</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>Shape of You</td>
+      <td>Ed Sheeran</td>
+      <td>2017-01-06</td>
+      <td>3.56B</td>
+      <td>96</td>
+      <td>65</td>
+      <td>58</td>
+      <td>83</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>Someone You Loved</td>
+      <td>Lewis Capaldi</td>
+      <td>2018-11-08</td>
+      <td>2.89B</td>
+      <td>110</td>
+      <td>41</td>
+      <td>75</td>
+      <td>50</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td>Dance Monkey</td>
+      <td>Tones and I</td>
+      <td>2019-05-10</td>
+      <td>2.86B</td>
+      <td>98</td>
+      <td>59</td>
+      <td>69</td>
+      <td>82</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td>Sunflower - Spider-Man: Into the Spider-Verse</td>
+      <td>Post Malone, Swae Lee</td>
+      <td>2018-10-09</td>
+      <td>2.81B</td>
+      <td>90</td>
+      <td>50</td>
+      <td>54</td>
+      <td>76</td>
+    </tr>
+    <tr>
+      <td>6</td>
+      <td>One Dance</td>
+      <td>Drake, WizKid, Kyla</td>
+      <td>2016-04-04</td>
+      <td>2.71B</td>
+      <td>104</td>
+      <td>63</td>
+      <td>1</td>
+      <td>77</td>
+    </tr>
+    <tr>
+      <td>7</td>
+      <td>STAY (with Justin Bieber)</td>
+      <td>Justin Bieber, The Kid Laroi</td>
+      <td>2021-07-09</td>
+      <td>2.67B</td>
+      <td>170</td>
+      <td>76</td>
+      <td>4</td>
+      <td>59</td>
+    </tr>
+    <tr>
+      <td>8</td>
+      <td>Believer</td>
+      <td>Imagine Dragons</td>
+      <td>2017-01-31</td>
+      <td>2.59B</td>
+      <td>125</td>
+      <td>78</td>
+      <td>4</td>
+      <td>77</td>
+    </tr>
+    <tr>
+      <td>9</td>
+      <td>Closer</td>
+      <td>The Chainsmokers, Halsey</td>
+      <td>2016-05-31</td>
+      <td>2.59B</td>
+      <td>95</td>
+      <td>52</td>
+      <td>41</td>
+      <td>75</td>
+    </tr>
+    <tr>
+      <td>10</td>
+      <td>Starboy</td>
+      <td>The Weeknd, Daft Punk</td>
+      <td>2016-09-21</td>
+      <td>2.57B</td>
+      <td>186</td>
+      <td>59</td>
+      <td>16</td>
+      <td>68</td>
+    </tr>
+  </tbody>
+</table></div>
+<h3>First place across all ranked fields</h3>
+<p>The table retains ties. Release-date rank starts with the latest date. Audio percentages rank by feature value.</p>
+<div class="table"><table class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Metric</th>
+      <th>Song</th>
+      <th>Artist</th>
+      <th>Value</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>acousticness</td>
+      <td>The Night We Met</td>
+      <td>Lord Huron</td>
+      <td>97</td>
+    </tr>
+    <tr>
+      <td>acousticness</td>
+      <td>Sweet Nothing</td>
+      <td>Taylor Swift</td>
+      <td>97</td>
+    </tr>
+    <tr>
+      <td>Apple charts</td>
+      <td>Last Last</td>
+      <td>Burna Boy</td>
+      <td>275</td>
+    </tr>
+    <tr>
+      <td>Apple playlists</td>
+      <td>Blinding Lights</td>
+      <td>The Weeknd</td>
+      <td>672</td>
+    </tr>
+    <tr>
+      <td>artist count</td>
+      <td>Los del Espacio</td>
+      <td>Big One, Duki, Lit Killah, Maria Becerra, FMK, Rusherking, Emilia, Tiago pzk</td>
+      <td>8</td>
+    </tr>
+    <tr>
+      <td>artist count</td>
+      <td>Se Le Ve</td>
+      <td>Arcangel, De La Ghetto, Justin Quiles, Lenny Tavï¿½ï¿½rez, Sech, Dalex, Dimelo Flow, Rich Music</td>
+      <td>8</td>
+    </tr>
+    <tr>
+      <td>bpm</td>
+      <td>Lover</td>
+      <td>Taylor Swift</td>
+      <td>206</td>
+    </tr>
+    <tr>
+      <td>bpm</td>
+      <td>We Don't Talk About Bruno</td>
+      <td>Adassa, Mauro Castillo, Stephanie Beatriz, Encanto - Cast, Rhenzy Feliz, Diane Guerrero, Carolina Gaitan</td>
+      <td>206</td>
+    </tr>
+    <tr>
+      <td>danceability</td>
+      <td>Peru</td>
+      <td>Ed Sheeran, Fireboy DML</td>
+      <td>96</td>
+    </tr>
+    <tr>
+      <td>Deezer charts</td>
+      <td>Flowers</td>
+      <td>Miley Cyrus</td>
+      <td>58</td>
+    </tr>
+    <tr>
+      <td>Deezer playlists</td>
+      <td>Smells Like Teen Spirit - Remastered 2021</td>
+      <td>Nirvana</td>
+      <td>12,367</td>
+    </tr>
+    <tr>
+      <td>energy</td>
+      <td>I'm Good (Blue)</td>
+      <td>Bebe Rexha, David Guetta</td>
+      <td>97</td>
+    </tr>
+    <tr>
+      <td>energy</td>
+      <td>Murder In My Mind</td>
+      <td>Kordhell</td>
+      <td>97</td>
+    </tr>
+    <tr>
+      <td>instrumentalness</td>
+      <td>Alien Blues</td>
+      <td>Vundabar</td>
+      <td>91</td>
+    </tr>
+    <tr>
+      <td>liveness</td>
+      <td>Vai Lï¿½ï¿½ Em Casa</td>
+      <td>Marï¿½ï¿½lia Mendonï¿½ï¿½a, George Henrique &amp;</td>
+      <td>97</td>
+    </tr>
+    <tr>
+      <td>release date</td>
+      <td>Seven (feat. Latto) (Explicit Ver.)</td>
+      <td>Latto, Jung Kook</td>
+      <td>2023-07-14</td>
+    </tr>
+    <tr>
+      <td>release date</td>
+      <td>S91</td>
+      <td>Karol G</td>
+      <td>2023-07-14</td>
+    </tr>
+    <tr>
+      <td>release date</td>
+      <td>Overdrive</td>
+      <td>Post Malone</td>
+      <td>2023-07-14</td>
+    </tr>
+    <tr>
+      <td>Shazam charts</td>
+      <td>Makeba</td>
+      <td>Jain</td>
+      <td>1,451</td>
+    </tr>
+    <tr>
+      <td>speechiness</td>
+      <td>Cartï¿½ï¿½o B</td>
+      <td>MC Caverinha, KayBlack</td>
+      <td>64</td>
+    </tr>
+    <tr>
+      <td>Spotify charts</td>
+      <td>Seven (feat. Latto) (Explicit Ver.)</td>
+      <td>Latto, Jung Kook</td>
+      <td>147</td>
+    </tr>
+    <tr>
+      <td>Spotify playlists</td>
+      <td>Get Lucky - Radio Edit</td>
+      <td>Pharrell Williams, Nile Rodgers, Daft Punk</td>
+      <td>52,898</td>
+    </tr>
+    <tr>
+      <td>streams</td>
+      <td>Blinding Lights</td>
+      <td>The Weeknd</td>
+      <td>3,703,895,074</td>
+    </tr>
+    <tr>
+      <td>valence</td>
+      <td>Zona De Perigo</td>
+      <td>Leo Santana</td>
+      <td>97</td>
+    </tr>
+    <tr>
+      <td>valence</td>
+      <td>Doja</td>
+      <td>Central Cee</td>
+      <td>97</td>
+    </tr>
+    <tr>
+      <td>valence</td>
+      <td>There's Nothing Holdin' Me Back</td>
+      <td>Shawn Mendes</td>
+      <td>97</td>
+    </tr>
+    <tr>
+      <td>valence</td>
+      <td>En El Radio Un Cochinero</td>
+      <td>Victor Cibrian</td>
+      <td>97</td>
+    </tr>
+    <tr>
+      <td>valence</td>
+      <td>JGL</td>
+      <td>Luis R Conriquez, La Adictiva</td>
+      <td>97</td>
+    </tr>
+  </tbody>
+</table></div></section>
+<section><h2>6. Interpretation and limitations</h2>
+<p>This selected snapshot records cumulative Spotify streams and platform presence counts. The source does not track the timing, reach,
+or duration of placements. The results describe associations within the sample. They cannot establish whether placement drove streams or popularity led to placement.
+Repeated titles may represent multiple releases or versions. Artist attribution uses the names recorded in the CSV.</p>
+<h3>Results and reproducibility</h3><ul><li><a href="song_rankings.csv">song rankings (CSV)</a></li><li><a href="group_rankings.csv">group rankings (CSV)</a></li><li><a href="artist_rankings.csv">artist rankings (CSV)</a></li><li><a href="platform_associations.csv">platform associations (CSV)</a></li><li><a href="strongest_platform.csv">strongest platform (CSV)</a></li><li><a href="metric_correlations.csv">metric correlations (CSV)</a></li><li><a href="song_profiles.csv">song profiles (CSV)</a></li><li><a href="spotify.sqlite" download>SQLite database</a></li>
+<li><a href="spotify-analysis.zip" download>Project ZIP with Python, SQL, source CSV and generated results</a></li></ul></section>
+</main></html>
