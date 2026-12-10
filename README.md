@@ -12,7 +12,7 @@ python -m pip install -r requirements.txt
 python analyze.py --output results
 ```
 
-Pass a different CSV of the same schema as the first positional argument if needed.
+Can be updated by passing a different CSV of the same schema as the first positional argument.
 
 ## Query the database
 
