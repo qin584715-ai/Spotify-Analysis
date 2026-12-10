@@ -1,7 +1,7 @@
 # Spotify Most Streamed Songs
 
-Open `results/index.html` for the six-section handout. The included source CSV is from
-the Spotify-Analysis repository at commit `f8bc46d30926e85eaeb329f98d6e5e7d8299b0a8`.
+The handout consists of six sections. The source CSV dataset is from
+Kaggle. Source address: https://www.kaggle.com/datasets/abdulszz/spotify-most-streamed-songs
 
 ## Rebuild
 
